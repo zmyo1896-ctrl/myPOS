@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOLOGRAPHIC POS // 3D_CORE</title>
+    <style>
+        /* Holographic & 3D Glassmorphism Variables */
+        :root {
+            --holo-cyan: #00f0ff;
+            --holo-blue: #0077ff;
+            --holo-purple: #9d00ff;
+            --holo-pink: #ff007f;
+            --holo-white: rgba(255, 255, 255, 0.85);
+            --bg-gradient: linear-gradient(135deg, #090a0f, #101728, #1a0b2e);
+            
+            /* Glassmorphism settings */
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(0, 240, 255, 0.2);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 119, 255, 0.15);
+            
+            /* 3D Effects */
+            --holo-glow: 0 0 15px rgba(0, 240, 255, 0.4), inset 0 0 20px rgba(0, 119, 255, 0.2);
+            --text-glow: 0 0 8px rgba(0, 240, 255, 0.6);
+            --danger: #ff3366;
+            --success: #00ffaa;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background: var(--bg-gradient); 
+            background-size: 400% 400%;
+            animation: holo-bg 15s ease infinite;
+            color: var(--holo-white); margin: 0; display: flex; height: 100vh; overflow: hidden;
+            position: relative;
+        }
+        
+        /* Grid Perspective Overlay */
+        body::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            transform: perspective(500px) rotateX(60deg) scale(2);
+            transform-origin: bottom;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.4;
+        }
+
+        @keyframes holo-bg {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(var(--holo-cyan), var(--holo-blue)); border-radius: 10px; }
+
+        /* Sidebar Layout (Glassmorphism) */
+        .sidebar {
+            width: 300px; 
+            background: rgba(10, 15, 30, 0.6);
+            border-right: 1px solid var(--glass-border);
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5); 
+            padding: 25px 20px; display: flex; flex-direction: column;
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            z-index: 10;
+        }
+
+        .brand-container { text-align: center; margin-bottom: 30px; }
+        .brand { 
+            font-size: 28px; font-weight: 900; 
+            background: linear-gradient(90deg, var(--holo-cyan), var(--holo-purple));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            letter-spacing: 2px; filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.5));
+        }
+        .system-version { font-size: 11px; color: var(--holo-cyan); margin-top: 5px; opacity: 0.8; }
+
+        /* Role Switcher Widget */
+        .role-widget { 
+            background: var(--glass-bg); border: 1px solid var(--glass-border); 
+            padding: 6px; margin-bottom: 25px; border-radius: 30px; 
+            display: flex; position: relative;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+        .role-btn { 
+            flex: 1; background: transparent; border: none; color: #88a0c0; 
+            padding: 10px; font-size: 12px; cursor: pointer; font-weight: bold;
+            border-radius: 20px; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .role-btn.active { 
+            color: #fff; background: linear-gradient(135deg, var(--holo-blue), var(--holo-purple)); 
+            box-shadow: var(--holo-glow); transform: scale(1.05);
+        }
+
+        .nav-item { 
+            padding: 15px 20px; margin-bottom: 12px; border-radius: 12px;
+            border: 1px solid transparent; color: #88a0c0; font-weight: 600; cursor: pointer; 
+            transition: all 0.3s ease; position: relative; overflow: hidden;
+        }
+        .nav-item::before { 
+            content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 0;
+            background: linear-gradient(90deg, rgba(0, 240, 255, 0.2), transparent);
+            transition: 0.3s; z-index: -1;
+        }
+        .nav-item:hover, .nav-item.active { 
+            border: 1px solid var(--glass-border); color: #fff; 
+            box-shadow: 0 4px 15px rgba(0, 240, 255, 0.1);
+            transform: translateX(5px);
+        }
+        .nav-item:hover::before, .nav-item.active::before { width: 100%; }
+        .admin-only-nav.locked { opacity: 0.4; cursor: not-allowed; }
+
+        /* Main Content Layout */
+        .main-content { flex: 1; padding: 25px 35px; overflow-y: auto; display: flex; flex-direction: column; z-index: 5; }
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 15px; }
+        .top-header h2 { margin: 0; color: #fff; font-weight: 300; letter-spacing: 2px; text-shadow: var(--text-glow); }
+
+        /* Holographic 3D Cards */
+        .card { 
+            background: var(--glass-bg); border: 1px solid var(--glass-border); 
+            border-radius: 16px; padding: 20px; margin-bottom: 20px; 
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            box-shadow: var(--glass-shadow); position: relative;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px); box-shadow: 0 15px 35px rgba(0, 119, 255, 0.3);
+        }
+        
+        /* Inner 3D Highlight */
+        .card::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); pointer-events: none;
+        }
+
+        .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .metric h4 { margin: 0; color: #88a0c0; font-size: 12px; letter-spacing: 1px; font-weight: 600; text-transform: uppercase;}
+        .metric h2 { margin: 10px 0 0; color: #fff; font-size: 26px; text-shadow: var(--text-glow); font-weight: 300;}
+        .metric.profit h2 { color: var(--success); text-shadow: 0 0 10px rgba(0,255,170,0.5); }
+
+        .chart-container { height: 220px; margin-top: 15px; display: flex; align-items: flex-end; position: relative; padding-top: 20px; }
+        
+        /* POS Grid Enhancements */
+        .pos-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 25px; height: calc(100vh - 140px); overflow: hidden; }
+        .catalog-panel { display: flex; flex-direction: column; height: 100%; }
+        .receipt-panel { display: flex; flex-direction: column; height: 100%; background: rgba(15, 20, 40, 0.5); }
+        
+        /* Search & Filters */
+        .catalog-controls { display: flex; gap: 15px; margin-bottom: 15px; align-items: center; }
+        .search-input { margin: 0; flex: 1; border-radius: 20px; }
+        .category-filters { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; }
+        .filter-btn { 
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); 
+            color: #fff; padding: 8px 16px; font-size: 12px; cursor: pointer; 
+            border-radius: 20px; transition: all 0.2s; white-space: nowrap; backdrop-filter: blur(5px);
+        }
+        .filter-btn.active, .filter-btn:hover { 
+            background: linear-gradient(45deg, var(--holo-cyan), var(--holo-blue)); 
+            border-color: transparent; box-shadow: 0 0 15px rgba(0, 240, 255, 0.4); 
+        }
+
+        /* 3D Product Grid */
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; overflow-y: auto; padding: 5px; padding-bottom: 20px; align-content: start; }
+        .product-card { 
+            background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%); 
+            border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 15px; 
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            display: flex; flex-direction: column; justify-content: space-between; min-height: 120px;
+            backdrop-filter: blur(10px); box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .product-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 16px; box-shadow: inset 0 1px 1px rgba(255,255,255,0.4); pointer-events: none;
+        }
+        .product-card:hover { 
+            border-color: var(--holo-cyan); box-shadow: 0 15px 30px rgba(0, 240, 255, 0.2), inset 0 0 20px rgba(0, 240, 255, 0.1); 
+            transform: translateY(-8px) scale(1.02) rotateX(5deg); 
+        }
+        .product-card.low-stock { border-color: rgba(255, 200, 0, 0.5); }
+        .product-card.out-of-stock { border-color: var(--danger); opacity: 0.5; filter: grayscale(1); }
+        
+        .prod-meta { font-size: 10px; color: #88a0c0; text-transform: uppercase; margin-bottom: 6px; font-weight: bold; }
+        .prod-name { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        .prod-price { font-size: 16px; color: var(--holo-cyan); font-weight: bold; text-shadow: var(--text-glow); }
+        .prod-stock { font-size: 11px; text-align: right; margin-top: 8px; color: var(--success); background: rgba(0,0,0,0.3); padding: 3px 8px; border-radius: 10px; display: inline-block; float: right; }
+        .product-card.low-stock .prod-stock { color: #ffcc00; }
+        .product-card.out-of-stock .prod-stock { color: var(--danger); }
+
+        /* Hardware / Barcode Simulator */
+        .barcode-simulator { background: rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 12px; margin-bottom: 15px; display: flex; gap: 15px; align-items: center; border: 1px solid rgba(255,255,255,0.1); }
+        .barcode-simulator label { font-size: 12px; color: var(--holo-pink); font-weight: bold; text-shadow: 0 0 8px rgba(255, 0, 127, 0.6); }
+
+        /* Multi-item Cart Elements */
+        .cart-items-container { flex: 1; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 12px; margin-bottom: 15px; padding: 5px; }
+        .cart-header { display: grid; grid-template-columns: 2fr 1fr 1fr auto; padding: 10px 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 11px; color: #88a0c0; font-weight: bold; text-transform: uppercase; }
+        .cart-item-row { 
+            display: grid; grid-template-columns: 2fr 1fr 1fr auto; padding: 12px 15px; align-items: center; 
+            background: rgba(255,255,255,0.03); margin-bottom: 5px; border-radius: 8px; transition: all 0.2s;
+        }
+        .cart-item-row:hover { background: rgba(255,255,255,0.08); transform: translateX(3px); }
+        .cart-item-name { color: #fff; font-weight: 600; }
+        .cart-qty-input { width: 50px !important; padding: 6px !important; margin: 0 !important; text-align: center; border-radius: 8px; }
+        .cart-item-total { color: var(--holo-cyan); text-align: right; font-weight: bold; }
+        .cart-remove-btn { 
+            background: rgba(255, 51, 102, 0.1); border: 1px solid rgba(255, 51, 102, 0.3); 
+            color: var(--danger); border-radius: 50%; width: 28px; height: 28px; 
+            cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.2s;
+        }
+        .cart-remove-btn:hover { background: var(--danger); color: #fff; box-shadow: 0 0 10px var(--danger); }
+
+        /* Receipt Breakdown Layout */
+        .receipt-summary { background: rgba(0,0,0,0.3); padding: 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+        .receipt-line { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px; color: #ccc; }
+        .receipt-total { 
+            display: flex; justify-content: space-between; margin-top: 15px; padding-top: 15px; 
+            border-top: 1px solid rgba(255,255,255,0.2); font-size: 24px; color: var(--holo-cyan); 
+            text-shadow: var(--text-glow); font-weight: 300; 
+        }
+
+        /* Tables & Inputs Components */
+        .table-wrap { overflow-y: auto; border-radius: 12px; background: rgba(0,0,0,0.3); margin-bottom: 15px; max-height: 400px; border: 1px solid rgba(255,255,255,0.1); }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 15px; color: #88a0c0; background: rgba(10, 15, 30, 0.9); border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 12px; font-weight: 600; text-transform: uppercase; position: sticky; top: 0; z-index: 2; backdrop-filter: blur(10px); }
+        td { padding: 15px; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 14px; }
+        tr { transition: background 0.2s; }
+        tr:hover { background: rgba(0, 240, 255, 0.05); }
+
+        input, select { 
+            width: 100%; padding: 12px 15px; margin: 6px 0 12px 0; 
+            border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;
+            background: rgba(0,0,0,0.3); color: #fff; font-family: inherit; 
+            transition: all 0.3s; font-size: 14px; backdrop-filter: blur(5px);
+        }
+        input:focus, select:focus { 
+            outline: none; border-color: var(--holo-cyan); background: rgba(0, 240, 255, 0.05);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2); 
+        }
+
+        .btn { 
+            background: rgba(255,255,255,0.05); color: #fff; padding: 14px 24px; 
+            border: 1px solid rgba(255,255,255,0.2); border-radius: 12px;
+            cursor: pointer; font-size: 14px; font-weight: 600; width: 100%; 
+            transition: all 0.3s ease; backdrop-filter: blur(5px); position: relative; overflow: hidden;
+        }
+        .btn::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.3s; transform: scale(0.5);
+        }
+        .btn:hover { 
+            background: rgba(255,255,255,0.1); border-color: var(--holo-cyan); 
+            box-shadow: 0 8px 20px rgba(0, 240, 255, 0.2); transform: translateY(-2px);
+        }
+        .btn:active { transform: translateY(1px); }
+        .btn:hover::after { opacity: 1; transform: scale(1); }
+        
+        .btn-gradient { 
+            background: linear-gradient(45deg, var(--holo-blue), var(--holo-purple)); 
+            border: none; color: #fff; box-shadow: 0 5px 15px rgba(157, 0, 255, 0.3);
+        }
+        .btn-gradient:hover { box-shadow: 0 8px 25px rgba(157, 0, 255, 0.5); background: linear-gradient(45deg, var(--holo-cyan), var(--holo-purple)); }
+        
+        .btn-sm { padding: 8px 16px; font-size: 12px; width: auto; border-radius: 8px; }
+        .btn-danger { background: rgba(255, 51, 102, 0.1); border-color: rgba(255, 51, 102, 0.4); color: #ff99aa; }
+        .btn-danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); box-shadow: 0 5px 15px rgba(255, 51, 102, 0.4); }
+
+        .tab-content { display: none; animation: float-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; height: 100%; opacity: 0; }
+        .tab-content.active { display: flex; flex-direction: column; }
+        @keyframes float-in { 
+            0% { opacity: 0; transform: translateY(20px) translateZ(-50px); filter: blur(5px); } 
+            100% { opacity: 1; transform: translateY(0) translateZ(0); filter: blur(0); } 
+        }
+
+        .flex-row-gap { display: flex; gap: 15px; }
+        .flex-1 { flex: 1; }
+
+        /* Lock overlay */
+        .lock-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(15px); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; border-radius: 16px; border: 1px solid rgba(255, 51, 102, 0.3); }
+        .lock-icon { font-size: 40px; margin-bottom: 15px; filter: drop-shadow(0 0 10px var(--danger)); }
+        .lock-msg { color: #fff; font-size: 20px; font-weight: 300; letter-spacing: 1px; margin-bottom: 10px; }
+        .lock-sub { color: #88a0c0; font-size: 13px; }
+
+        @media print {
+            body * { visibility: hidden; background: transparent !important; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; color: #000 !important; background: #fff !important; padding: 25px; font-family: monospace; font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand-container">
+            <div class="brand">HOLO_POS</div>
+            <div class="system-version">CORE_ENGINE // 3D_MATRIX</div>
+        </div>
+
+        <div class="role-widget">
+            <button id="role-cashier" class="role-btn active" onclick="setRole('cashier')">Staff</button>
+            <button id="role-admin" class="role-btn" onclick="setRole('admin')">Manager</button>
+        </div>
+
+        <div class="nav-item active" onclick="switchTab('dashboard', this)">❖ Overview Sphere</div>
+        <div class="nav-item" onclick="switchTab('pos', this)">⊞ Retail Interface</div>
+        <div class="nav-item" onclick="switchTab('inventory', this)">⎈ Product Matrix</div>
+        <div class="nav-item admin-only-nav" id="nav-sales" onclick="switchTab('sales', this)">◷ Financial Audit</div>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-header">
+            <h2 id="page-title">OVERVIEW SPHERE</h2>
+            <div style="font-size: 13px; letter-spacing: 1px; background: rgba(255,255,255,0.05); padding: 8px 15px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);">
+                Status: <span id="status-tag" style="color: var(--success); text-shadow: 0 0 8px var(--success); font-weight:bold;">● SYNCED</span>
+            </div>
+        </div>
+
+        <div id="dashboard" class="tab-content active">
+            <div class="metric-grid">
+                <div class="card metric">
+                    <h4>GROSS REVENUE</h4>
+                    <h2 id="dash-revenue">0 MMK</h2>
+                </div>
+                <div class="card metric">
+                    <h4>TOTAL COGS</h4>
+                    <h2 id="dash-cost">0 MMK</h2>
+                </div>
+                <div class="card metric profit">
+                    <h4>NET PROFIT</h4>
+                    <h2 id="dash-profit">0 MMK</h2>
+                </div>
+                <div class="card metric" style="border-top: 2px solid var(--holo-purple);">
+                    <h4>TRANSACTIONS</h4>
+                    <h2 id="dash-tx-count">0 TX</h2>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                <div class="card">
+                    <h3 style="margin-top:0; color: #fff; font-size: 16px; font-weight:300;">Visual Sales Projection</h3>
+                    <div class="chart-container" id="svg-chart-wrapper"></div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-top:0; color: #fff; font-size: 16px; font-weight:300;">System Alerts</h3>
+                    <div id="dash-alerts" style="font-size: 13px; line-height: 1.8; color: #ccc;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="pos" class="tab-content">
+            <div class="pos-layout">
+                <div class="catalog-panel">
+                    <div class="catalog-controls">
+                        <input type="text" id="catalog-search" class="search-input" placeholder="Search by name or ID..." oninput="renderCatalog()">
+                        <div class="category-filters" id="category-filters-container"></div>
+                    </div>
+
+                    <div class="barcode-simulator">
+                        <label>SCAN_PORT:</label>
+                        <input type="text" id="barcode-input" placeholder="Scan Barcode & Enter..." style="margin:0; flex:1;" onkeypress="handleBarcodeScan(event)">
+                    </div>
+
+                    <div class="product-grid" id="catalog-grid"></div>
+                </div>
+
+                <div class="card receipt-panel">
+                    <h3 style="margin-top:0; color: #fff; font-size: 16px; font-weight:300; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:15px;">Active Cart</h3>
+                    
+                    <div class="cart-header">
+                        <div>ITEM</div>
+                        <div style="text-align: center;">QTY</div>
+                        <div style="text-align: right;">TOTAL</div>
+                        <div></div>
+                    </div>
+
+                    <div class="cart-items-container" id="cart-rows-wrapper"></div>
+
+                    <div class="receipt-summary">
+                        <div class="receipt-line"><span>Subtotal:</span><span id="cart-subtotal">0 MMK</span></div>
+                        <div class="flex-row-gap" style="margin-bottom: 10px;">
+                            <div class="flex-1">
+                                <label style="font-size: 11px; color: #88a0c0;">Discount (%)</label>
+                                <input type="number" id="cart-global-discount" min="0" max="100" value="0" oninput="calculateCartTotals()">
+                            </div>
+                            <div class="flex-1">
+                                <label style="font-size: 11px; color: #88a0c0;">Tax (%)</label>
+                                <input type="number" id="cart-tax" min="0" max="25" value="0" oninput="calculateCartTotals()">
+                            </div>
+                        </div>
+                        <div class="receipt-line"><span>Discount:</span><span id="cart-discount-amt" style="color: #ff99aa;">- 0 MMK</span></div>
+                        <div class="receipt-line"><span>Tax:</span><span id="cart-tax-amt" style="color: #99ccff;">+ 0 MMK</span></div>
+                        <div class="receipt-total"><span>TOTAL:</span><span id="cart-final-total">0 MMK</span></div>
+                        <br>
+                        <button class="btn btn-gradient" onclick="executeCartCheckout()" style="margin-bottom: 12px; font-size: 16px; padding:18px;">AUTHORIZE PAYMENT</button>
+                        <button class="btn" onclick="generateInvoicePrint()">Print Receipt</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="inventory" class="tab-content">
+            <div class="card" style="background: rgba(0, 119, 255, 0.05); border-color: rgba(0, 119, 255, 0.2);">
+                <h3 style="margin-top:0; color: #fff; font-size: 16px; font-weight:300;">⨁ Synthesize New Product</h3>
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto; gap: 15px; align-items: flex-end;">
+                    <div>
+                        <label style="font-size: 12px; color: #88a0c0;">Name</label>
+                        <input type="text" id="new-name" placeholder="Item Name" style="margin:0;">
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: #88a0c0;">Category</label>
+                        <input type="text" id="new-category" list="cat-list" placeholder="Category" style="margin:0;">
+                        <datalist id="cat-list"></datalist>
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: #88a0c0;">Cost</label>
+                        <input type="number" id="new-cost" placeholder="0" style="margin:0;">
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: #88a0c0;">Price</label>
+                        <input type="number" id="new-price" placeholder="0" style="margin:0;">
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: #88a0c0;">Stock</label>
+                        <input type="number" id="new-stock" placeholder="0" style="margin:0;">
+                    </div>
+                    <button class="btn btn-gradient" onclick="addNewProduct()" style="height: 44px; padding: 0 25px;">ADD</button>
+                </div>
+            </div>
+            
+            <div class="card table-wrap" style="flex: 1; padding: 0;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th>Cost</th>
+                            <th>Price</th>
+                            <th>Margin</th>
+                            <th>Stock</th>
+                            <th style="text-align: center;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="sales" class="tab-content" style="position: relative;">
+            <div id="admin-lock-screen" class="lock-overlay" style="display: none;">
+                <div class="lock-icon">🔒</div>
+                <div class="lock-msg">ENCRYPTED SECTOR</div>
+                <div class="lock-sub">Manager clearance required to view financial records.</div>
+            </div>
+
+            <div class="card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column; flex: 1;">
+                <div style="padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.02);">
+                    <h3 style="margin:0; color: #fff; font-size: 16px; font-weight:300;">Financial Audit Database</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-sm" onclick="exportToCSVReport()">Export CSV</button>
+                        <button class="btn btn-sm btn-danger" onclick="clearAuditLogs()">Purge Data</button>
+                    </div>
+                </div>
+                <div class="table-wrap" style="flex: 1; margin: 0; border: none; max-height: none; border-radius:0;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date/Time</th>
+                                <th>Tx ID</th>
+                                <th>Items</th>
+                                <th>Revenue</th>
+                                <th>Cost</th>
+                                <th>Net Profit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="print-area" style="display: none;"></div>
+
+    <script>
+        // --- CUTE TOUCH CLICK SOUND ENGINE (Web Audio API) ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function playCuteClick() {
+            try {
+                if (!audioCtx) audioCtx = new AudioContext();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                // Cute bloop envelope
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.08);
+                
+                gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            } catch (e) {
+                console.log("Audio play deferred.");
+            }
+        }
+
+        // Attach click sound to interactive elements globally
+        document.addEventListener('click', (e) => {
+            const target = e.target.closest('button, .nav-item, .product-card, .filter-btn');
+            if (target) {
+                playCuteClick();
+            }
+        });
+
+        // --- CORE POS LOGIC ---
+        let currentRole = 'cashier';
+        let currentCategoryFilter = 'ALL';
+        let activeCart = [];
+        let products = JSON.parse(localStorage.getItem('holo_pos_products_v1')) || [];
+        let salesHistory = JSON.parse(localStorage.getItem('holo_pos_sales_v1')) || [];
+
+        function setRole(role) {
+            currentRole = role;
+            document.getElementById('role-cashier').classList.toggle('active', role === 'cashier');
+            document.getElementById('role-admin').classList.toggle('active', role === 'admin');
+            
+            const navSales = document.getElementById('nav-sales');
+            const lockScreen = document.getElementById('admin-lock-screen');
+            const statusTag = document.getElementById('status-tag');
+            
+            if (role === 'admin') {
+                navSales.classList.remove('locked');
+                lockScreen.style.display = 'none';
+                statusTag.innerText = '● MGR_ACCESS';
+                statusTag.style.color = 'var(--holo-cyan)';
+            } else {
+                navSales.classList.add('locked');
+                lockScreen.style.display = 'flex';
+                statusTag.innerText = '● SYNCED';
+                statusTag.style.color = 'var(--success)';
+                if(document.getElementById('sales').classList.contains('active')) {
+                    switchTab('dashboard', document.querySelector('.nav-item'));
+                }
+            }
+        }
+
+        function switchTab(tabId, element) {
+            if (tabId === 'sales' && currentRole !== 'admin') return alert("Access Denied: Manager clearance required.");
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+            document.getElementById('page-title').innerText = element.innerText.replace(/[❖⊞⎈◷]/g, '').trim().toUpperCase();
+            if (tabId === 'dashboard') renderDashboardVisuals();
+        }
+
+        function saveStateToDisk() {
+            localStorage.setItem('holo_pos_products_v1', JSON.stringify(products));
+            localStorage.setItem('holo_pos_sales_v1', JSON.stringify(salesHistory));
+            uiGlobalRefreshPipeline();
+        }
+
+        function uiGlobalRefreshPipeline() {
+            renderDashboardVisuals();
+            renderCategoryFilters();
+            renderCatalog();
+            renderCartUI();
+            renderInventoryTable();
+            renderSalesLogsTable();
+            updateDatalist();
+        }
+
+        function updateDatalist() {
+            let uniqueCats = [...new Set(products.map(p => p.category))];
+            document.getElementById('cat-list').innerHTML = uniqueCats.map(cat => `<option value="${cat}">`).join('');
+        }
+
+        function renderDashboardVisuals() {
+            let totalRev = 0, totalCost = 0, totalProfit = 0;
+            salesHistory.forEach(s => { totalRev += s.revenue; totalCost += s.cost; totalProfit += s.profit; });
+
+            document.getElementById('dash-revenue').innerText = totalRev.toLocaleString();
+            document.getElementById('dash-cost').innerText = totalCost.toLocaleString();
+            document.getElementById('dash-profit').innerText = totalProfit.toLocaleString();
+            document.getElementById('dash-tx-count').innerText = salesHistory.length;
+
+            let alertsHTML = "";
+            if (products.length === 0) alertsHTML = "<div style='color: var(--holo-cyan); padding:10px; background:rgba(0,240,255,0.1); border-radius:8px;'>System empty. Synthesize products in Product Matrix.</div>";
+            else {
+                products.forEach(p => {
+                    if (p.stock === 0) alertsHTML += `<div style="color: #ff99aa; margin-bottom: 8px; padding:8px; background:rgba(255,51,102,0.1); border-radius:8px;">[ERR] ${p.name} OUT OF STOCK.</div>`;
+                    else if (p.stock <= 5) alertsHTML += `<div style="color: #ffcc00; margin-bottom: 8px; padding:8px; background:rgba(255,200,0,0.1); border-radius:8px;">[WARN] ${p.name} LOW STOCK (${p.stock} units).</div>`;
+                });
+                if (!alertsHTML) alertsHTML = "<div style='color: var(--success); padding:10px; background:rgba(0,255,170,0.1); border-radius:8px;'>All systems nominal.</div>";
+            }
+            document.getElementById('dash-alerts').innerHTML = alertsHTML;
+
+            // Render SVG
+            const chartWrapper = document.getElementById('svg-chart-wrapper');
+            if (salesHistory.length === 0) {
+                chartWrapper.innerHTML = `<div style="color: #88a0c0; margin: auto; font-size:13px; text-align:center;">No telemetry data available.</div>`;
+                return;
+            }
+
+            let visualSales = salesHistory.slice(-6);
+            let maxRev = Math.max(...visualSales.map(v => v.revenue), 1000);
+            let barW = 45, barGap = 20, svgW = (barW + barGap) * visualSales.length + 40, svgH = 170;
+
+            let svg = `<svg width="100%" height="100%" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMax meet">`;
+            svg += `<line x1="0" y1="${svgH - 25}" x2="${svgW}" y2="${svgH - 25}" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>`;
+
+            visualSales.forEach((s, idx) => {
+                let x = 20 + idx * (barW + barGap);
+                let nH = (s.revenue / maxRev) * (svgH - 60);
+                let y = svgH - 25 - nH;
+
+                svg += `<rect x="${x}" y="${y}" width="${barW}" height="${nH}" fill="url(#grad1)" rx="4" ry="4" opacity="0.8"/>`;
+                let pH = (s.profit / maxRev) * (svgH - 60);
+                if(pH > 0) svg += `<rect x="${x + 8}" y="${svgH - 25 - pH}" width="${barW - 16}" height="${pH}" fill="rgba(255,255,255,0.4)" rx="2" ry="2" />`;
+                
+                svg += `<text x="${x + barW/2}" y="${svgH - 10}" font-size="10" fill="#88a0c0" text-anchor="middle">${s.txId.split('-')[1]}</text>`;
+                svg += `<text x="${x + barW/2}" y="${y - 8}" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle" filter="drop-shadow(0 0 2px rgba(0,240,255,0.8))">${Math.round(s.revenue/1000)}k</text>`;
+            });
+            svg += `<defs><linearGradient id="grad1" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:var(--holo-cyan);stop-opacity:1" /><stop offset="100%" style="stop-color:var(--holo-blue);stop-opacity:0.2" /></linearGradient></defs></svg>`;
+            chartWrapper.innerHTML = svg;
+        }
+
+        function renderCategoryFilters() {
+            let container = document.getElementById('category-filters-container');
+            if (products.length === 0) return container.innerHTML = '';
+            let uniqueCats = ['ALL', ...new Set(products.map(p => p.category))];
+            container.innerHTML = uniqueCats.map(cat => 
+                `<button class="filter-btn ${currentCategoryFilter === cat ? 'active' : ''}" onclick="currentCategoryFilter='${cat}'; renderCategoryFilters(); renderCatalog(); playCuteClick();">${cat}</button>`
+            ).join('');
+        }
+
+        function renderCatalog() {
+            let grid = document.getElementById('catalog-grid');
+            if (products.length === 0) return grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: #88a0c0; padding: 40px;">No inventory items. Proceed to Product Matrix.</div>`;
+
+            let keyword = document.getElementById('catalog-search').value.toLowerCase();
+            let filtered = products.filter(p => (currentCategoryFilter === 'ALL' || p.category === currentCategoryFilter) && (p.name.toLowerCase().includes(keyword) || p.id.toString().includes(keyword)));
+
+            if (filtered.length === 0) return grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: #88a0c0; padding: 40px;">No match found.</div>`;
+
+            grid.innerHTML = filtered.map(p => `
+                <div class="product-card ${p.stock === 0 ? 'out-of-stock' : (p.stock <= 5 ? 'low-stock' : '')}" onclick="addItemToCart(${p.id})">
+                    <div>
+                        <div class="prod-meta">#${p.id} // ${p.category}</div>
+                        <div class="prod-name">${p.name}</div>
+                    </div>
+                    <div>
+                        <div class="prod-price">${p.price.toLocaleString()}</div>
+                        <div class="prod-stock">${p.stock === 0 ? 'DEPLETED' : p.stock + ' units'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleBarcodeScan(e) {
+            if (e.key === 'Enter') {
+                let val = document.getElementById('barcode-input').value.trim();
+                if(!val) return;
+                let prod = products.find(p => p.id == val || p.name.toLowerCase() === val.toLowerCase());
+                if (prod) { addItemToCart(prod.id); playCuteClick(); }
+                else alert(`Barcode [${val}] unmatched.`);
+                document.getElementById('barcode-input').value = "";
+            }
+        }
+
+        function addItemToCart(id) {
+            let prod = products.find(p => p.id === id);
+            if (!prod || prod.stock === 0) return alert("Item out of stock.");
+            let item = activeCart.find(i => i.product.id === id);
+            if (item) {
+                if (item.qty + 1 > prod.stock) return alert("Max stock reached.");
+                item.qty++;
+            } else activeCart.push({ product: prod, qty: 1 });
+            renderCartUI();
+        }
+
+        function updateCartQty(id, el) {
+            let q = parseInt(el.value) || 1;
+            let item = activeCart.find(i => i.product.id === id);
+            if (!item) return;
+            if (q > item.product.stock) { alert("Stock limit exceeded."); el.value = item.qty; return; }
+            if (q <= 0) { activeCart = activeCart.filter(i => i.product.id !== id); } 
+            else { item.qty = q; }
+            renderCartUI();
+        }
+
+        function renderCartUI() {
+            let wrapper = document.getElementById('cart-rows-wrapper');
+            if(activeCart.length === 0) { wrapper.innerHTML = `<div style="text-align:center; color: #88a0c0; padding: 30px; font-size:12px;">Cart Empty.</div>`; calculateCartTotals(); return; }
+            wrapper.innerHTML = activeCart.map(i => `
+                <div class="cart-item-row">
+                    <div class="cart-item-name">${i.product.name}</div>
+                    <div style="text-align: center;"><input type="number" class="cart-qty-input" min="1" max="${i.product.stock}" value="${i.qty}" onchange="updateCartQty(${i.product.id}, this)"></div>
+                    <div class="cart-item-total">${(i.product.price * i.qty).toLocaleString()}</div>
+                    <div style="text-align: right;"><button class="cart-remove-btn" onclick="updateCartQty(${i.product.id}, {value:0}); playCuteClick();">✕</button></div>
+                </div>
+            `).join('');
+            calculateCartTotals();
+        }
+
+        function calculateCartTotals() {
+            let sub = 0; activeCart.forEach(i => sub += i.product.price * i.qty);
+            let d = parseFloat(document.getElementById('cart-global-discount').value) || 0;
+            let t = parseFloat(document.getElementById('cart-tax').value) || 0;
+            let dAmt = sub * (d/100);
+            let tAmt = (sub - dAmt) * (t/100);
+            document.getElementById('cart-subtotal').innerText = sub.toLocaleString();
+            document.getElementById('cart-discount-amt').innerText = "- " + dAmt.toLocaleString();
+            document.getElementById('cart-tax-amt').innerText = "+ " + tAmt.toLocaleString();
+            document.getElementById('cart-final-total').innerText = (sub - dAmt + tAmt).toLocaleString();
+        }
+
+        function executeCartCheckout() {
+            if(activeCart.length === 0) return alert("Cart is empty.");
+            let rev = 0, cost = 0, desc = [];
+            for(let i of activeCart) {
+                let match = products.find(p => p.id === i.product.id);
+                if (!match || match.stock < i.qty) return alert(`Stock error: ${i.product.name}`);
+                match.stock -= i.qty;
+                rev += match.price * i.qty; cost += match.cost * i.qty;
+                desc.push(`${match.name}(${i.qty})`);
+            }
+            let d = parseFloat(document.getElementById('cart-global-discount').value) || 0;
+            let t = parseFloat(document.getElementById('cart-tax').value) || 0;
+            let aRev = rev - (rev * (d/100)) + ((rev - (rev * (d/100))) * (t/100));
+            
+            salesHistory.push({
+                timestamp: new Date().toLocaleString(), txId: 'TX-' + Math.floor(Math.random()*90000+10000),
+                itemsSummary: desc.join(', '), revenue: aRev, cost: cost, profit: aRev - cost
+            });
+            activeCart = []; document.getElementById('cart-global-discount').value=0; document.getElementById('cart-tax').value=0;
+            saveStateToDisk(); alert("Transaction Authorized.");
+        }
+
+        function generateInvoicePrint() {
+            if (activeCart.length === 0) return alert("Cart empty.");
+            let html = `<div style="width:300px; margin:auto; font-family:monospace; color:#000;">
+                <h3 style="text-align:center;">HOLO_POS RECEIPT</h3><hr>
+                <table style="width:100%; font-size:12px;">
+                ${activeCart.map(i => `<tr><td>${i.product.name} x${i.qty}</td><td style="text-align:right;">${(i.product.price*i.qty).toLocaleString()}</td></tr>`).join('')}
+                </table><hr>
+                <div style="text-align:right; font-size:12px;">
+                    Sub: ${document.getElementById('cart-subtotal').innerText}<br>
+                    TOTAL: <b>${document.getElementById('cart-final-total').innerText}</b>
+                </div>
+            </div>`;
+            let pa = document.getElementById('print-area'); pa.innerHTML = html; pa.style.display = 'block'; window.print(); pa.style.display = 'none';
+        }
+
+        function renderInventoryTable() {
+            let tb = document.getElementById('inventory-table-body');
+            if(products.length === 0) return tb.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#88a0c0; padding:30px;">Matrix Empty.</td></tr>`;
+            tb.innerHTML = products.map(p => `
+                <tr>
+                    <td style="color:var(--holo-cyan);">#${p.id}</td>
+                    <td style="font-weight:600;">${p.name}</td>
+                    <td><span style="background:rgba(255,255,255,0.1); padding:3px 8px; border-radius:10px; font-size:11px;">${p.category}</span></td>
+                    <td>${p.cost.toLocaleString()}</td>
+                    <td>${p.price.toLocaleString()}</td>
+                    <td style="color:var(--success);">+${(p.price - p.cost).toLocaleString()}</td>
+                    <td style="${p.stock<=5?'color:#ff99aa;font-weight:bold;':''}">${p.stock}</td>
+                    <td style="text-align: center;">
+                        <button class="btn btn-sm" onclick="adjustStockLevel(${p.id})">± Stock</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Del</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function addNewProduct() {
+            let name = document.getElementById('new-name').value.trim(), cat = document.getElementById('new-category').value.trim() || 'General';
+            let cost = parseInt(document.getElementById('new-cost').value), price = parseInt(document.getElementById('new-price').value), stock = parseInt(document.getElementById('new-stock').value);
+            if (name && cost >= 0 && price >= cost && stock >= 0) {
+                products.push({ id: parseInt(Date.now().toString().slice(-6)), name, category: cat, cost, price, stock });
+                ['name','category','cost','price','stock'].forEach(id => document.getElementById('new-'+id).value = '');
+                saveStateToDisk(); playCuteClick();
+            } else alert("Invalid Input Data.");
+        }
+
+        function adjustStockLevel(id) {
+            let amt = parseInt(prompt('Enter amount to add/remove (e.g., 10 or -5):', '10'));
+            if(!amt || isNaN(amt)) return;
+            let p = products.find(x => x.id === id);
+            if(p && p.stock + amt >= 0) { p.stock += amt; saveStateToDisk(); playCuteClick(); }
+        }
+
+        function deleteProduct(id) { if(confirm('Delete product?')) { products = products.filter(p => p.id !== id); saveStateToDisk(); playCuteClick(); } }
+
+        function renderSalesLogsTable() {
+            let tb = document.getElementById('sales-table-body');
+            if(salesHistory.length === 0) return tb.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#88a0c0; padding:30px;">No Audits.</td></tr>`;
+            tb.innerHTML = salesHistory.slice().reverse().map(s => `
+                <tr>
+                    <td style="font-size:12px; color:#88a0c0;">${s.timestamp}</td>
+                    <td style="color:var(--holo-purple); font-weight:bold;">${s.txId}</td>
+                    <td style="max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${s.itemsSummary}</td>
+                    <td style="color:var(--holo-cyan);">${s.revenue.toLocaleString()}</td>
+                    <td>${s.cost.toLocaleString()}</td>
+                    <td style="color:var(--success); font-weight:bold;">+${s.profit.toLocaleString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearAuditLogs() { if(confirm("Purge all financial data?")) { salesHistory = []; saveStateToDisk(); playCuteClick(); } }
+
+        function exportToCSVReport() {
+            if(salesHistory.length === 0) return alert("No data.");
+            let csv = "data:text/csv;charset=utf-8,\\uFEFFTime,Tx_ID,Items,Revenue,Cost,Profit\\n";
+            salesHistory.forEach(s => csv += `"${s.timestamp}","${s.txId}","${s.itemsSummary}",${s.revenue},${s.cost},${s.profit}\\n`);
+            let a = document.createElement("a"); a.href = encodeURI(csv); a.download = `HOLO_AUDIT_${Date.now()}.csv`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); playCuteClick();
+        }
+
+        uiGlobalRefreshPipeline();
+    </script>
+</body>
+</html>
